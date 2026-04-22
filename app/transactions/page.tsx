@@ -1,7 +1,7 @@
 "use client";
 
-import  { useMemo, useState, useEffect } from "react";
-import { Transaction, MOCK_TRANSACTIONS, CATEGORIES, SORT_OPTIONS, TRANSACTIONS_KEY } from "@/types/transactionTypes";
+import { useMemo, useState, useEffect } from "react";
+import { Transaction, CATEGORIES, SORT_OPTIONS, TRANSACTIONS_KEY } from "@/types/transactionTypes";
 import { Plus } from "lucide-react";
 import DataTable, { Column } from "@/components/ui/DataTable";
 import AddTransaction from "@/components/ui/AddTransaction";
@@ -26,7 +26,6 @@ function formatAmount(amount: number) {
   const abs = Math.abs(amount).toFixed(2);
   return amount >= 0 ? `+$${abs}` : `-$${abs}`;
 }
-
 
 const columns: Column<Transaction>[] = [
   {
@@ -72,16 +71,13 @@ const columns: Column<Transaction>[] = [
   },
 ];
 
-
 const filterOptions = CATEGORIES.map((c) => ({ label: c, value: c }));
 const sortOptions = [...SORT_OPTIONS];
-
-
 
 export default function TransactionsPage() {
   const [sortValue, setSortValue] = useState("latest");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [transactions, setTransactions] = useState(MOCK_TRANSACTIONS);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
 
   // Load transactions from localStorage on mount
   useEffect(() => {
@@ -92,7 +88,7 @@ export default function TransactionsPage() {
         setTransactions(parsed);
       }
     } catch (error) {
-      console.error('Failed to load transactions:', error);
+      console.error("Failed to load transactions:", error);
     }
   }, []);
 
@@ -102,9 +98,11 @@ export default function TransactionsPage() {
   }, [transactions]);
 
   const handleAddTransaction = (newTransaction: Transaction) => {
-    const updated = [newTransaction, ...transactions];
-    setTransactions(updated);
-    localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(updated));
+    setTransactions((prev) => {
+      const updated = [newTransaction, ...prev];
+      localStorage.setItem(TRANSACTIONS_KEY, JSON.stringify(updated));
+      return updated;
+    });
     setIsModalOpen(false);
   };
 
@@ -126,14 +124,17 @@ export default function TransactionsPage() {
       default:
         return copy;
     }
-  }, [sortValue]);
+  }, [transactions, sortValue]);
 
   return (
     <div className="flex-1 min-w-0 p-6 bg-[#f5f5f0] min-h-screen">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Transactions</h1>
-        <button onClick={() => setIsModalOpen(true)} className="flex items-center gap-2 bg-gray-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-700 transition-colors">
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className="flex items-center gap-2 bg-gray-900 text-white text-sm font-medium px-4 py-2.5 rounded-xl hover:bg-gray-700 transition-colors"
+        >
           <Plus size={16} />
           Add New Transaction
         </button>
@@ -166,7 +167,10 @@ export default function TransactionsPage() {
                   <CardTitle className="text-xl">Add New Transaction</CardTitle>
                 </CardHeader>
                 <CardContent className="p-6">
-                  <AddTransaction onClose={() => setIsModalOpen(false)} onSuccess={handleAddTransaction} />
+                  <AddTransaction
+                    onClose={() => setIsModalOpen(false)}
+                    onSuccess={handleAddTransaction}
+                  />
                 </CardContent>
                 <CardFooter className="border-t px-6 py-4">
                   <Button
